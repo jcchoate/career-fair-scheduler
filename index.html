@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jr High Career Fair Scheduler</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell no-print">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-icon" aria-hidden="true">CF</div>
+        <div>
+          <h1>Jr High Career Fair Scheduler</h1>
+          <p class="subtitle">Match Google Form rankings by email &amp; divide students evenly into career rooms</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnGoogleGuide" class="btn btn-secondary" type="button">Google Form Setup Guide</button>
+        <button id="btnLoadDemo" class="btn btn-secondary" type="button">Load Sample Data</button>
+        <button id="btnResetAll" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+    </header>
+
+    <nav class="stepper" aria-label="Workflow steps">
+      <button class="step-tab active" data-step="1" type="button">
+        <span class="step-num">1</span>
+        <span class="step-label">Presenters &amp; Settings</span>
+      </button>
+      <button class="step-tab" data-step="2" type="button">
+        <span class="step-num">2</span>
+        <span class="step-label">Students &amp; Survey CSVs</span>
+      </button>
+      <button class="step-tab" data-step="3" type="button">
+        <span class="step-num">3</span>
+        <span class="step-label">Generate &amp; Balance</span>
+      </button>
+      <button class="step-tab" data-step="4" type="button">
+        <span class="step-num">4</span>
+        <span class="step-label">Export &amp; Print</span>
+      </button>
+    </nav>
+
+    <div id="globalAlert" class="alert hidden" role="status"></div>
+
+    <!-- STEP 1: PRESENTERS & SETTINGS -->
+    <section id="step-1" class="step-panel active">
+      <div class="grid-2-wide">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Career Presenters &amp; Topics</h2>
+              <p class="muted">Enter each presenter and the career topic they are covering.</p>
+            </div>
+            <div class="header-actions">
+              <button id="btnImportSurveyTopics" class="btn btn-small btn-secondary hidden" type="button">
+                Import Topics from Survey CSV
+              </button>
+            </div>
+          </div>
+
+          <form id="presenterForm" class="presenter-form">
+            <div class="form-row">
+              <div class="field">
+                <label for="inputTopic">Career / Topic <span class="req">*</span></label>
+                <input id="inputTopic" type="text" placeholder="e.g. Nursing / Healthcare" required />
+              </div>
+              <div class="field">
+                <label for="inputPresenter">Presenter Name <span class="req">*</span></label>
+                <input id="inputPresenter" type="text" placeholder="e.g. Dr. Maya Patel" required />
+              </div>
+              <div class="field field-sm">
+                <label for="inputRoom">Room / Location</label>
+                <input id="inputRoom" type="text" placeholder="e.g. Room 104" />
+              </div>
+              <div class="field field-xs">
+                <label for="inputCap">Max Cap</label>
+                <input id="inputCap" type="number" min="1" placeholder="Auto" title="Leave blank to divide evenly" />
+              </div>
+              <div class="field field-btn">
+                <button id="btnAddPresenter" class="btn btn-primary" type="submit">Add Presenter</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table" id="presentersTable">
+              <thead>
+                <tr>
+                  <th>Career / Topic</th>
+                  <th>Presenter</th>
+                  <th>Room</th>
+                  <th>Max Cap</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="presentersTbody"></tbody>
+            </table>
+            <div id="presentersEmpty" class="empty-state">
+              No presenters added yet. Add presenters above or click <strong>Load Sample Data</strong> to try a demo.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Fair Settings</h2>
+              <p class="muted">Configure sessions and how strictly room sizes are balanced.</p>
+            </div>
+          </div>
+
+          <div class="settings-stack">
+            <div class="field">
+              <label for="selectSessions">Sessions / Rotations per Student</label>
+              <select id="selectSessions">
+                <option value="1" selected>1 Session (Single Career Room)</option>
+                <option value="2">2 Rotations (No repeat careers)</option>
+                <option value="3">3 Rotations (No repeat careers)</option>
+                <option value="4">4 Rotations (No repeat careers)</option>
+              </select>
+              <small class="hint">Most fairs use 1 session or 2–3 rotations. Students never repeat the same career.</small>
+            </div>
+
+            <div class="field">
+              <label for="selectTolerance">Room Size Balance</label>
+              <select id="selectTolerance">
+                <option value="0" selected>Strict Even (within &plusmn;1 student)</option>
+                <option value="2">Flexible (&plusmn;2 students for top choices)</option>
+                <option value="3">More Flexible (&plusmn;3 students for top choices)</option>
+              </select>
+              <small class="hint">Strict Even keeps every room almost identical in headcount. Flexible lets popular rooms take 2–3 extra kids if it improves rankings.</small>
+            </div>
+
+            <div class="field">
+              <label for="inputSeed">Tie-Breaker Seed</label>
+              <div class="inline-group">
+                <input id="inputSeed" type="number" value="42" />
+                <button id="btnRandomSeed" class="btn btn-secondary btn-small" type="button">Shuffle</button>
+              </div>
+              <small class="hint">When too many students rank the same career #1, ties are broken fairly using this random seed instead of alphabetical order.</small>
+            </div>
+          </div>
+
+          <div class="step-footer">
+            <button class="btn btn-primary btn-next" data-goto="2" type="button">
+              Next: Upload Students &amp; Survey &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: STUDENTS & SURVEY CSV -->
+    <section id="step-2" class="step-panel">
+      <div class="grid-2">
+        <!-- Master Student Roster CSV -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>1. Master Student Roster CSV</h2>
+              <p class="muted">Upload your complete list of Jr High students (including those who didn't fill out the survey).</p>
+            </div>
+            <button id="btnDownloadSampleRoster" class="btn btn-small btn-ghost" type="button">Sample CSV</button>
+          </div>
+
+          <label class="dropzone" id="masterDropzone" for="masterFileInput">
+            <input id="masterFileInput" type="file" accept=".csv,text/csv" />
+            <span class="dropzone-title">Drop Master Student CSV here or <strong>browse</strong></span>
+            <span class="dropzone-sub" id="masterFileStatus">No file loaded yet</span>
+          </label>
+
+          <details class="paste-details">
+            <summary>Or paste CSV text directly</summary>
+            <textarea id="masterPaste" rows="4" placeholder="First Name,Last Name,Email,Grade,Homeroom&#10;Alex,Rivera,alex.rivera@school.org,8,Rm 201"></textarea>
+            <button id="btnParseMasterPaste" class="btn btn-small btn-secondary" type="button">Load Pasted Master CSV</button>
+          </details>
+
+          <div id="masterMappingBox" class="mapping-box hidden">
+            <h3>Column Mapping <span class="badge" id="masterCountBadge">0 students</span></h3>
+            <div class="mapping-grid">
+              <div class="field">
+                <label for="mapMasterEmail">Email (for matching) <span class="req">*</span></label>
+                <select id="mapMasterEmail"></select>
+              </div>
+              <div class="field">
+                <label for="mapMasterFullName">Full Name (if 1 column)</label>
+                <select id="mapMasterFullName"></select>
+              </div>
+              <div class="field">
+                <label for="mapMasterFirst">First Name (if split)</label>
+                <select id="mapMasterFirst"></select>
+              </div>
+              <div class="field">
+                <label for="mapMasterLast">Last Name (if split)</label>
+                <select id="mapMasterLast"></select>
+              </div>
+              <div class="field">
+                <label for="mapMasterGrade">Grade (optional)</label>
+                <select id="mapMasterGrade"></select>
+              </div>
+              <div class="field">
+                <label for="mapMasterHomeroom">Homeroom (optional)</label>
+                <select id="mapMasterHomeroom"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Form Survey CSV -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>2. Google Form Survey Responses CSV</h2>
+              <p class="muted">Export responses as CSV from Google Forms or Google Sheets.</p>
+            </div>
+            <button id="btnDownloadSampleSurvey" class="btn btn-small btn-ghost" type="button">Sample CSV</button>
+          </div>
+
+          <label class="dropzone" id="surveyDropzone" for="surveyFileInput">
+            <input id="surveyFileInput" type="file" accept=".csv,text/csv" />
+            <span class="dropzone-title">Drop Google Form CSV here or <strong>browse</strong></span>
+            <span class="dropzone-sub" id="surveyFileStatus">No file loaded yet</span>
+          </label>
+
+          <details class="paste-details">
+            <summary>Or paste CSV text directly</summary>
+            <textarea id="surveyPaste" rows="4" placeholder="Timestamp,Email Address,1st Choice,2nd Choice,3rd Choice,4th Choice"></textarea>
+            <button id="btnParseSurveyPaste" class="btn btn-small btn-secondary" type="button">Load Pasted Survey CSV</button>
+          </details>
+
+          <div id="surveyMappingBox" class="mapping-box hidden">
+            <h3>Survey Column Mapping <span class="badge" id="surveyCountBadge">0 responses</span></h3>
+            <div class="mapping-grid">
+              <div class="field">
+                <label for="mapSurveyEmail">Email Address <span class="req">*</span></label>
+                <select id="mapSurveyEmail"></select>
+              </div>
+              <div class="field">
+                <label for="mapSurveyName">Name (optional fallback)</label>
+                <select id="mapSurveyName"></select>
+              </div>
+              <div class="field">
+                <label for="mapSurveyMode">Question Layout</label>
+                <select id="mapSurveyMode">
+                  <option value="rank_columns">1 column per Rank (1st, 2nd, 3rd, 4th)</option>
+                  <option value="career_columns">Google Grid: 1 column per Career [Topic]</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="rankColsGroup" class="mapping-grid">
+              <div class="field"><label for="mapRank1">1st Choice Column</label><select id="mapRank1"></select></div>
+              <div class="field"><label for="mapRank2">2nd Choice Column</label><select id="mapRank2"></select></div>
+              <div class="field"><label for="mapRank3">3rd Choice Column</label><select id="mapRank3"></select></div>
+              <div class="field"><label for="mapRank4">4th Choice Column</label><select id="mapRank4"></select></div>
+            </div>
+
+            <div id="careerColsNote" class="hint hidden">
+              Detected <strong id="careerColsCount">0</strong> career grid columns (e.g. <code>[Nursing]</code>). Cells containing 1–4 will be read as rankings.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email Matching & Topic Verification Card -->
+      <div id="matchingSummaryCard" class="card hidden">
+        <div class="card-header">
+          <div>
+            <h2>Email Matching &amp; Survey Verification</h2>
+            <p class="muted">Students without a survey response are automatically placed wherever there is space.</p>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-pill">
+            <span class="kpi-val" id="matchTotalStudents">0</span>
+            <span class="kpi-lbl">Total Students</span>
+          </div>
+          <div class="kpi-pill kpi-good">
+            <span class="kpi-val" id="matchFoundCount">0</span>
+            <span class="kpi-lbl">Matched by Email</span>
+          </div>
+          <div class="kpi-pill kpi-warn">
+            <span class="kpi-val" id="matchMissingCount">0</span>
+            <span class="kpi-lbl">No Survey (Auto-place)</span>
+          </div>
+          <div class="kpi-pill" id="unmatchedPill">
+            <span class="kpi-val" id="matchUnmatchedCount">0</span>
+            <span class="kpi-lbl">Unmatched Survey Emails</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-val" id="matchDupCount">0</span>
+            <span class="kpi-lbl">Duplicates Kept Latest</span>
+          </div>
+        </div>
+
+        <!-- Unmatched Survey Responses Resolver -->
+        <div id="unmatchedSection" class="sub-section hidden">
+          <h3>Unmatched Survey Responses (Resolve or Ignore)</h3>
+          <p class="muted">These emails from the Google Form didn't match your Master Roster (e.g., typo or personal email). Link them to a student below:</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Survey Email</th>
+                  <th>Survey Name</th>
+                  <th>Choices</th>
+                  <th>Link to Master Student</th>
+                </tr>
+              </thead>
+              <tbody id="unmatchedTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Topic Mapping Section -->
+        <div id="topicMapSection" class="sub-section hidden">
+          <h3>Career Choice Name Check</h3>
+          <p class="muted">Some career choices from the Google Form don't exactly match your Presenter Topics. Map them or add them as presenters:</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Survey Choice Text</th>
+                  <th>Mentions</th>
+                  <th>Maps To Presenter Topic</th>
+                </tr>
+              </thead>
+              <tbody id="topicMapTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Non-respondents preview -->
+        <details id="missingStudentsDetails" class="sub-section hidden">
+          <summary>View <span id="missingStudentsSummaryCount">0</span> students who did NOT fill out the survey (will be placed in open spaces)</summary>
+          <div id="missingStudentsList" class="chip-list"></div>
+        </details>
+      </div>
+
+      <div class="step-footer between">
+        <button class="btn btn-secondary btn-next" data-goto="1" type="button">&larr; Back to Presenters</button>
+        <button id="btnGoToGenerate" class="btn btn-primary" type="button">Generate Balanced Schedule &rarr;</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: GENERATE & BALANCE -->
+    <section id="step-3" class="step-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Schedule Results &amp; Room Balance</h2>
+            <p class="muted">Priority goes to Ranks 1–4 while keeping rooms evenly divided. Non-respondents fill open spots.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnReshuffle" class="btn btn-secondary" type="button">Re-shuffle Ties</button>
+            <button id="btnRegenerate" class="btn btn-primary" type="button">Recalculate Schedule</button>
+          </div>
+        </div>
+
+        <div id="scheduleStatsRow" class="kpi-row"></div>
+
+        <div id="sessionTabs" class="session-tabs hidden"></div>
+
+        <div class="view-toggle-bar">
+          <div class="tabs-inline">
+            <button id="viewByRoomBtn" class="tab-pill active" type="button">View by Career Room</button>
+            <button id="viewByStudentBtn" class="tab-pill" type="button">View All Students</button>
+          </div>
+          <div class="search-box">
+            <input id="scheduleSearch" type="search" placeholder="Search student name, email, or topic..." />
+          </div>
+        </div>
+
+        <div id="roomCardsContainer" class="rooms-grid"></div>
+
+        <div id="allStudentsContainer" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Email</th>
+                <th>Grade</th>
+                <th>Survey Status</th>
+                <th>Assigned Career Room(s)</th>
+                <th>Preference Got</th>
+              </tr>
+            </thead>
+            <tbody id="allStudentsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="step-footer between">
+        <button class="btn btn-secondary btn-next" data-goto="2" type="button">&larr; Back to CSVs</button>
+        <button class="btn btn-primary btn-next" data-goto="4" type="button">Next: Export &amp; Print &rarr;</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: EXPORT & PRINT -->
+    <section id="step-4" class="step-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Download CSV Files</h2>
+          <p class="muted">Export spreadsheets for teachers, office staff, or mail-merge passes.</p>
+          <div class="export-stack">
+            <button id="btnExportMaster" class="btn btn-primary btn-block" type="button">
+              Download Master Student Schedule (.csv)
+            </button>
+            <p class="hint">Every student sorted alphabetically with their assigned Career Topic, Presenter, Room, and Choice # received.</p>
+
+            <button id="btnExportRosters" class="btn btn-secondary btn-block" type="button">
+              Download Room / Presenter Rosters (.csv)
+            </button>
+            <p class="hint">Grouped by Career Room &amp; Session so you can sort or filter by presenter.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Print Fair-Day Packets</h2>
+          <p class="muted">Print clean formatted pages straight from your browser (or Save as PDF).</p>
+          <div class="export-stack">
+            <button id="btnPrintRooms" class="btn btn-primary btn-block" type="button">
+              Print Room Attendance Sheets (1 Room per Page)
+            </button>
+            <p class="hint">Gives each presenter a clean sign-in roster with student names, grades, and checkboxes.</p>
+
+            <button id="btnPrintMaster" class="btn btn-secondary btn-block" type="button">
+              Print Master Student Lookup List
+            </button>
+            <p class="hint">Alphabetical directory for homeroom teachers &amp; hallway volunteers to direct students.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-footer between">
+        <button class="btn btn-secondary btn-next" data-goto="3" type="button">&larr; Back to Results</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- GOOGLE FORM SETUP GUIDE MODAL -->
+  <div id="guideModal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-backdrop" id="guideModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guideModalTitle">How to Set Up Your Google Form for Easy Matching</h2>
+        <button id="btnCloseGuide" class="btn-icon" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ol class="guide-steps">
+          <li>
+            <strong>Turn on Email Collection (Best for 100% Exact Matching):</strong><br />
+            In Google Forms, go to <strong>Settings &rarr; Responses &rarr; Collect email addresses</strong> and select <em>Verified</em> (or <em>Responder input</em> if students aren't on school Google accounts). Make sure those emails match the emails in your Master Student CSV.
+          </li>
+          <li>
+            <strong>Add a Name Question (Helpful Backup):</strong><br />
+            Add a short-answer question for <em>Full Name</em> just in case a student types a personal email.
+          </li>
+          <li>
+            <strong>Ask Students to Rank Choices 1–4:</strong><br />
+            Use either:
+            <ul>
+              <li><strong>Option A (Easiest):</strong> 4 Dropdown questions labeled <code>1st Choice</code>, <code>2nd Choice</code>, <code>3rd Choice</code>, <code>4th Choice</code> with the exact same career list in each.</li>
+              <li><strong>Option B (Multiple Choice Grid):</strong> Rows = <code>1st Choice</code>, <code>2nd Choice</code>, <code>3rd Choice</code>, <code>4th Choice</code>; Columns = your Career Topics. Click the <strong>&vellip;</strong> menu on the question and enable <strong>Limit to one response per column</strong> so students can't pick the same career twice!</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Export Responses to CSV:</strong><br />
+            In Google Forms, open the <strong>Responses</strong> tab, click <strong>&vellip; &rarr; Download responses (.csv)</strong> (or link to Google Sheets and choose <em>File &rarr; Download &rarr; Comma Separated Values (.csv)</em>).
+          </li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseGuideFooter" class="btn btn-primary" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA (Only visible when printing) -->
+  <div id="printArea" class="print-only"></div>
+
+  <script src="scheduler.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
